@@ -2,7 +2,7 @@ use std::net::IpAddr;
 
 use hyper::{body::Incoming, service::Service, Request, Response};
 
-use crate::{commons::{HandlerBody, HandlerError, HandlerFuture, HandlerResult}, service::spawn::{ConnectionProperties, spawn_server}};
+use crate::{commons::{HandlerBody, HandlerError, HandlerFuture, HandlerResult}, service::spawn::{ConnectionProperties, DebugProperties, spawn_server}};
 
 #[trait_variant::make(StatefulHandler: Send)]
 pub trait _LocalStatefulHandler: Clone {
@@ -30,14 +30,16 @@ where
         ip: IpAddr,
         port: u16,
         //service: StatefulService<T>,
-        props: ConnectionProperties
+        connection_properties: ConnectionProperties,
+        debug_properties: DebugProperties
     ) -> Result<(), Box<dyn std::error::Error + Send + Sync>>
     {
         spawn_server(
             ip,
             port,
             self,
-            props
+            connection_properties,
+            debug_properties
         ).await
     }
 

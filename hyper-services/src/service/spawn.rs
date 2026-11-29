@@ -20,12 +20,18 @@ pub struct ConnectionProperties
     pub tls:Option<TlsCerts>
 }
 
+#[derive(Clone)]
+pub struct DebugProperties
+{
+    pub debug_name:String
+}
+
 impl Default for ConnectionProperties
 {
     fn default() -> Self {
         Self { 
             with_upgrades: false,
-            tls: None
+            tls: None,
         }
     }
 }
@@ -34,7 +40,8 @@ pub(crate) async fn spawn_server<S>(
     ip: IpAddr,
     port: u16,
     service: S,
-    props: ConnectionProperties
+    connection_properties: ConnectionProperties,
+    debug_properties: DebugProperties
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>>
 where
     S: 'static + Clone + Send + HttpService<Incoming>,
@@ -63,7 +70,7 @@ where
         }
     }
 
-    let tls_handler = match props.tls
+    let tls_handler = match connection_properties.tls
     {
         Some(certs)=>{
              // Load public certificate.
@@ -98,6 +105,7 @@ where
             Ok((tcp, _)) => {
                 
                 let clone = service.clone();
+                let debug_properties_clone = debug_properties.clone();
 
                 match &tls_handler
                 {
@@ -113,11 +121,11 @@ where
                                 }
                             };
 
-                            service_connection(tls_stream, clone, props.with_upgrades).await
+                            service_connection(tls_stream, clone, connection_properties.with_upgrades,debug_properties_clone).await
                         });
                     },
                     None=>{
-                        service_connection(tcp, clone, props.with_upgrades).await
+                        service_connection(tcp, clone, connection_properties.with_upgrades,debug_properties_clone).await
                     }
                 }
 
@@ -137,7 +145,7 @@ where
     }
 }
 
-async fn service_connection<StreamType,S>(stream:StreamType, service_clone:S, with_upgrades:bool)->()
+async fn service_connection<StreamType,S>(stream:StreamType, service_clone:S, with_upgrades:bool, debug_properties: DebugProperties)->()
 where
     S: 'static + Clone + Send + HttpService<Incoming>,
     S::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
@@ -157,20 +165,20 @@ where
 
             match with_upgrades
             {   
-                true=>handle_result(connection.with_upgrades().await),
-                false=>handle_result(connection.await)
+                true=>handle_result(connection.with_upgrades().await, &debug_properties),
+                false=>handle_result(connection.await, &debug_properties)
             };
         }
     );
 }
 
-fn handle_result<T:std::error::Error>(result:Result<(),T>)->()
+fn handle_result<T:std::error::Error>(result:Result<(),T>, debug_properties: &DebugProperties)->()
 {
     match result
     {
         Ok(_)=>(),
         Err(e)=>{
-            eprintln!("hyper-services::service::spawn Listener error: {:?}", e);
+            eprintln!("hyper-services::service::spawn Service {}, Listener error: {:?}", debug_properties.debug_name, e);
             let mut cont=true;
 
             let mut nexte:&dyn std::error::Error=&e;
