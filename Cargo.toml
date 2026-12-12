@@ -4,5 +4,6 @@ members = [
     "hyper-services",
     "mail",
     "websocket",
-    "has-mqtt"
+    "has-mqtt",
+    "devices"
 ]
