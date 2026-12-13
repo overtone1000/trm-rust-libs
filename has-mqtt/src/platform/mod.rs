@@ -9,6 +9,7 @@ pub mod empty;
 pub mod configs;
 pub mod switch;
 pub mod text;
+pub mod binary_sensor;
 
 const COMMAND_TOPIC_TAIL:&str="/set";
 const STATE_TOPIC_TAIL:&str="/cmd";
@@ -24,7 +25,7 @@ pub trait Component
     fn availability(&self)->&Availability;
     fn command_topic(&self)->&str;
     fn state_topic(&self)->&str;
-    fn connect_handlers(&self)->EventHandlers;
+    fn connect_handlers(&self)->Option<EventHandlers>;
     
     fn subscribe_future(&self, client:&AsyncClient)-> impl std::future::Future<Output = Result<(), rumqttc::ClientError>>
     {

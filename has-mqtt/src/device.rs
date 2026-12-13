@@ -154,7 +154,7 @@ mod tests {
                 "Device Name",
                 "test_component_unique_id",
                 "Test Switch",
-                Arc::new(state_change)
+                Some(Arc::new(state_change))
             )
         );
 

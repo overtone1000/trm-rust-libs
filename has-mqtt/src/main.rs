@@ -48,7 +48,7 @@ async fn test_publish_device() {
                 "Device Name",
         TEST_COMPONENT_UNIQUE_ID,
         "Test Switch",
-        Arc::new(state_change)
+        Some(Arc::new(state_change))
     );
 
     cmps.insert(

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use rumqttc::{AsyncClient, ClientError, Event};
 use serde::{Deserialize, Serialize};
 
-use crate::{mqtt_client::{EventHandlers, HASMQTTClient}, platform::{Component, empty::Empty, switch::{component::Switch, state::SwitchState}, text::component::Text}};
+use crate::{mqtt_client::{EventHandlers, HASMQTTClient}, platform::{Component, binary_sensor::component::BinarySensor, empty::Empty, switch::{component::Switch, state::SwitchState}, text::component::Text}};
 
 
 #[derive(Serialize)]
@@ -12,7 +12,8 @@ pub enum HomeAssistantDeviceComponent
 {
     Empty(Empty),
     Switch(Switch),
-    Text(Text)
+    Text(Text),
+    BinarySensor(BinarySensor)
 }
 
 async fn configure_component<T:Component>(component:&T, has_client:&HASMQTTClient)->Result<Option<EventHandlers>,ClientError>
@@ -23,7 +24,7 @@ async fn configure_component<T:Component>(component:&T, has_client:&HASMQTTClien
         Err(e) => return Err(e),
     };
     component.availability().set_availability(has_client, true);
-    Ok(Some(component.connect_handlers()))
+    Ok(component.connect_handlers())
 }
 
 impl HomeAssistantDeviceComponent
@@ -32,9 +33,10 @@ impl HomeAssistantDeviceComponent
     {
         match self
         {
-            HomeAssistantDeviceComponent::Empty(_) => Ok(None), //Empty doesn't need to connect
+            HomeAssistantDeviceComponent::Empty(_) => Ok(None),
             HomeAssistantDeviceComponent::Switch(component) => {configure_component(component,has_client).await},
             HomeAssistantDeviceComponent::Text(component) => {configure_component(component,has_client).await},
+            HomeAssistantDeviceComponent::BinarySensor(component) => {configure_component(component,has_client).await},
         }
     }
 }

@@ -18,7 +18,7 @@ pub struct Text
     name:String,
     availability:Availability,
     #[serde(skip_serializing)]
-    command_handler:Arc<CommandHandler<String>>
+    command_handler:Option<Arc<CommandHandler<String>>>
 }
 
 impl Text
@@ -28,7 +28,7 @@ impl Text
         device_name:&str,
         component_id_tag:&str,
         component_name_tag:&str,
-        handle_state_change:Arc<dyn Fn(String)->Option<String>+Send+Sync>
+        handle_state_change:Option<Arc<dyn Fn(String)->Option<String>+Send+Sync>>
     )->HomeAssistantDeviceComponent
     {
         let unique_id=device_id.to_string()+"_"+component_id_tag;
@@ -36,18 +36,28 @@ impl Text
 
         let state_topic=unique_id.to_string()+STATE_TOPIC_TAIL;
 
+        let command_handler=match handle_state_change
+        {
+            Some(handle_state_change)=>{
+                Some(
+                    Arc::new(CommandHandler{
+                        handle_state_change,
+                        state_topic:state_topic.clone()
+                    })
+                )
+            },
+            None=>None
+        };
+
         HomeAssistantDeviceComponent::Text(
                 Text { 
                 p:Self::get_platform(),
                 command_topic:unique_id.to_string()+COMMAND_TOPIC_TAIL,
-                state_topic:state_topic.clone(),
+                state_topic:state_topic,
                 unique_id:unique_id.to_string(),
                 name:name.to_string(),
                 availability:Availability::new(unique_id.to_string()),
-                command_handler:Arc::new(CommandHandler{
-                    handle_state_change,
-                    state_topic:state_topic
-                })
+                command_handler
             }
         )
     }
@@ -75,14 +85,20 @@ impl Component for Text
         &self.state_topic
     }
     
-    fn connect_handlers(&self)->EventHandlers {
-        let mut handlers = EventHandlers::new();
-        
-        handlers.insert(
-            self.command_topic.clone(),
-            self.command_handler.clone()
-        );
+    fn connect_handlers(&self)->Option<EventHandlers> {
+        match &self.command_handler
+        {
+            Some(command_handler)=>{
+                let mut handlers = EventHandlers::new();
+                
+                handlers.insert(
+                    self.command_topic.clone(),
+                    command_handler.clone()
+                );
 
-        handlers
+                Some(handlers)
+            },
+            None=>None
+        }
     }
 }
