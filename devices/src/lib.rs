@@ -1,11 +1,14 @@
 pub mod odroid_c5;
 
+#[derive(PartialEq,Eq)]
 pub enum Pull
 {
     Down,
     Up
 }
 
+
+#[derive(PartialEq,Eq)]
 pub struct Pin{
     pub header_pin:u32,
     pub gpio_line:u32,
